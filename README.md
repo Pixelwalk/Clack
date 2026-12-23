@@ -78,6 +78,3 @@ Clack's screensaver mode works across Linux desktops. Automatic idle triggering 
 - **Hyprland / Sway**: Add `timeout 300 'clack --screensaver'` to `hypridle.conf` or `swayidle -w timeout 300 'clack --screensaver'`.
 - **X11**: Configure `xscreensaver` or an autostart helper such as `xautolock -time 5 -locker "clack --screensaver"`.
 
-## License
-
-Add your preferred license here.
