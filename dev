@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
+
+cmd="${1:-run}"
+
+case "$cmd" in
+  run)
+    exec python3 -m clack.app
+    ;;
+  screensaver)
+    exec python3 -m clack.app --screensaver
+    ;;
+  check)
+    bash "$ROOT_DIR/scripts/check_env.sh"
+    echo ""
+    echo "=== Python Syntax / Compile Check ==="
+    python3 -m compileall -q clack
+    echo "  [OK] clack package compiles cleanly"
+    echo ""
+    echo "=== Renderer Assets Check ==="
+    for asset in clack/renderer/index.html clack/renderer/style.css clack/renderer/engine.js; do
+      if [[ -f "$asset" ]]; then
+        echo "  [OK] $asset"
+      else
+        echo "  [MISSING] $asset"
+        exit 1
+      fi
+    done
+    if command -v node >/dev/null 2>&1; then
+      node --check clack/renderer/engine.js
+      echo "  [OK] engine.js syntax check passed"
+    fi
+    echo ""
+    echo "All checks passed."
+    ;;
+  status)
+    echo "=== Clack Project Status ==="
+    echo "Root: $ROOT_DIR"
+    echo ""
+    echo "--- File Tree ---"
+    find . -maxdepth 4 \
+      -not -path '*/__pycache__*' \
+      -not -path '*/.git*' \
+      | sort
+    echo ""
+    echo "--- Phase 1 Milestones ---"
+    check_item() {
+      local path="$1"
+      local label="$2"
+      if [[ -e "$path" ]]; then
+        echo "  [x] $label ($path)"
+      else
+        echo "  [ ] $label ($path)"
+      fi
+    }
+    check_item "clack/config.py" "Config dataclass + JSON persistence"
+    check_item "clack/presets.py" "3 built-in presets (minimal, status, airport)"
+    check_item "clack/platform.py" "DE / Wayland / wlr-layer-shell detection"
+    check_item "clack/renderer/index.html" "Renderer HTML (zero external deps)"
+    check_item "clack/renderer/style.css" "3D split-flap CSS & preset themes"
+    check_item "clack/renderer/engine.js" "Mechanical drum stepper & ClackEngine API"
+    check_item "clack/exporter.py" "Offscreen PNG/JPG exporter"
+    check_item "clack/window.py" "GTK4/Libadwaita configurator + screensaver window"
+    check_item "clack/app.py" "Adw.Application entry point (--screensaver)"
+    check_item "scripts/check_env.sh" "Environment dependency checker"
+    echo ""
+    echo "--- Phase 2 Features ---"
+    if grep -q "user_content_by_preset" clack/config.py; then
+      echo "  [x] Per-preset edit preservation + Reset to Default"
+    fi
+    if grep -q "getTruncatedItems" clack/renderer/engine.js; then
+      echo "  [x] Status Board width fix + truncation indicator"
+    fi
+    if grep -q "fill_frame" clack/exporter.py; then
+      echo "  [x] Proportional 1080p/1440p/4K export scaling"
+    fi
+    if grep -q "get_refresh_interval_ms" clack/config.py; then
+      echo "  [x] Configurable refresh / repeat cadence"
+    fi
+    if grep -q "TOKEN_REGEX" clack/renderer/engine.js; then
+      echo "  [x] Live clock & date tokens"
+    fi
+    if grep -q "export_board_video" clack/exporter.py; then
+      echo "  [x] Animated MP4/WebM video export"
+    fi
+    echo ""
+    echo "--- Git Status ---"
+    if [[ -d .git ]]; then
+      git status -s
+    else
+      echo "  (not a git repository)"
+    fi
+    ;;
+  *)
+    echo "Usage: ./dev [run|check|screensaver|status]" >&2
+    exit 1
+    ;;
+esac

@@ -1,0 +1,457 @@
+/* Clack Split-Flap Renderer — Phase 2 (zero external dependencies) */
+
+:root {
+  --bg-color: #0b0c0e;
+  --tile-color: #0f1014;
+  --tile-text: #f7f7f5;
+  --accent-color: #e5e7eb;
+  --header-icon-color: #e5e7eb;
+  --header-title-color: #e5e7eb;
+  --status-ok: #22c55e;
+  --status-warn: #f59e0b;
+  --status-alert: #ef4444;
+
+  --tile-w: 44px;
+  --tile-h: 64px;
+  --tile-radius: 7px;
+  --tile-gap: 6px;
+  --row-gap: 10px;
+  --font-size: 40px;
+  --board-pad: 22px;
+  --stage-pad-x: 32px;
+  --stage-pad-y: 32px;
+  --header-title-size: 22px;
+  --col-header-size: 12px;
+  --hinge-pin-size: 5px;
+  --flap-ms: 55ms;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-color);
+  color: var(--tile-text);
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono", ui-monospace, monospace;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.screensaver {
+  cursor: none;
+}
+
+.stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--stage-pad-y) var(--stage-pad-x);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.035), transparent 62%),
+    var(--bg-color);
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  max-height: 100%;
+  position: relative;
+}
+
+/* Header bar */
+.board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: calc(var(--row-gap) * 1.1);
+  padding: 0 4px;
+}
+
+.board-header[hidden] {
+  display: none;
+}
+
+.board-header-left {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--tile-gap) * 1.6);
+}
+
+.board-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--header-icon-color, var(--accent-color));
+}
+
+.board-icon[hidden] {
+  display: none;
+}
+
+.board-icon svg {
+  width: var(--header-title-size);
+  height: var(--header-title-size);
+}
+
+.board-title {
+  font-family: "Inter", "Cantarell", "Adwaita Sans", "Liberation Sans", sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: var(--header-title-size);
+  color: var(--header-title-color, var(--accent-color));
+}
+
+.board-subtitle {
+  font-family: "Inter", "Cantarell", "Adwaita Sans", "Liberation Sans", sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: calc(var(--header-title-size) * 0.56);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* Column headers */
+.column-headers {
+  display: flex;
+  align-items: center;
+  gap: var(--tile-gap);
+  margin-bottom: calc(var(--row-gap) * 0.6);
+  padding: 0 2px;
+  font-family: "Inter", "Cantarell", "Adwaita Sans", "Liberation Sans", sans-serif;
+  font-size: var(--col-header-size);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.column-headers[hidden] {
+  display: none;
+}
+
+.column-header-cell {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Grid & rows */
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+}
+
+.flap-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tile-gap);
+}
+
+.col-spacer {
+  flex: 0 0 auto;
+  width: calc(var(--tile-w) * 0.48);
+}
+
+/* Individual split-flap tile */
+.tile {
+  position: relative;
+  width: var(--tile-w);
+  height: var(--tile-h);
+  flex: 0 0 auto;
+  border-radius: var(--tile-radius);
+  perspective: calc(var(--tile-h) * 5.0);
+  background: var(--tile-color);
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.55),
+    0 8px 18px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+}
+
+.tile .half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  background-color: var(--tile-color);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.tile .half .glyph {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--tile-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--tile-text);
+  letter-spacing: 0;
+}
+
+.tile .half-top {
+  top: 0;
+  border-top-left-radius: var(--tile-radius);
+  border-top-right-radius: var(--tile-radius);
+  background-image: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(255, 255, 255, 0.015) 60%,
+    rgba(0, 0, 0, 0.22) 100%
+  );
+  border-bottom: 1px solid rgba(0, 0, 0, 0.72);
+}
+
+.tile .half-top .glyph {
+  top: 0;
+}
+
+.tile .half-bottom {
+  bottom: 0;
+  border-bottom-left-radius: var(--tile-radius);
+  border-bottom-right-radius: var(--tile-radius);
+  background-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.34) 0%,
+    rgba(0, 0, 0, 0.06) 24%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.tile .half-bottom .glyph {
+  top: calc(var(--tile-h) * -0.5);
+}
+
+/* Center hinge seam */
+.tile .hinge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(2px, calc(var(--tile-h) * 0.025));
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* Animated falling flaps */
+.tile .flap-top {
+  z-index: 4;
+  transform-origin: center bottom;
+  transform: rotateX(0deg);
+}
+
+.tile .flap-bottom {
+  z-index: 5;
+  transform-origin: center top;
+  transform: rotateX(90deg);
+}
+
+.tile.flipping .flap-top {
+  animation: flap-fall-top var(--flap-top-ms, 28ms) cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+}
+
+.tile.flipping .flap-bottom {
+  animation: flap-fall-bottom var(--flap-bottom-ms, 28ms) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--flap-top-ms, 28ms) forwards;
+}
+
+@keyframes flap-fall-top {
+  0% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+  100% {
+    transform: rotateX(-90deg);
+    filter: brightness(0.45);
+  }
+}
+
+@keyframes flap-fall-bottom {
+  0% {
+    transform: rotateX(90deg);
+    filter: brightness(1.32);
+  }
+  100% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+
+/* Status color indicator flaps */
+.tile.status-tile .half {
+  color: #0b0c0e;
+}
+
+.tile.status-tile .half .glyph {
+  color: #0c0d10;
+  font-family: "Inter", "Cantarell", "Adwaita Sans", "Liberation Sans", sans-serif;
+  font-weight: 800;
+  font-size: calc(var(--font-size) * 0.72);
+}
+
+.tile.status-ok .half {
+  background-color: var(--status-ok);
+}
+
+.tile.status-warn .half {
+  background-color: var(--status-warn);
+}
+
+.tile.status-alert .half {
+  background-color: var(--status-alert);
+}
+
+/* === Preset 1: Minimal === */
+body.preset-minimal .board {
+  padding: 8px;
+}
+
+body.preset-minimal .tile {
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* === Preset 2: Status Board === */
+body.preset-status .board {
+  background: linear-gradient(180deg, #171a20 0%, #111318 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: max(14px, calc(var(--board-pad) * 0.7));
+  padding: var(--board-pad);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+body.preset-status .tile {
+  border-radius: calc(var(--tile-radius) + 1px);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.65);
+}
+
+/* Subtle center hinge pins on status preset */
+body.preset-status .tile .hinge::before,
+body.preset-status .tile .hinge::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: var(--hinge-pin-size);
+  height: var(--hinge-pin-size);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(circle at 35% 35%, #6b7280 0%, #374151 60%, #111827 100%);
+  opacity: 0.42;
+  box-shadow: 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+body.preset-status .tile .hinge::before {
+  left: 1px;
+}
+
+body.preset-status .tile .hinge::after {
+  right: 1px;
+}
+
+/* === Preset 3: Classic Solari Airport === */
+body.preset-airport .stage {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 190, 46, 0.055), transparent 60%),
+    var(--bg-color);
+}
+
+body.preset-airport .board {
+  background: linear-gradient(165deg, #2b2f36 0%, #17191d 18%, #101215 82%, #24282f 100%);
+  border: 2px solid #3f4550;
+  border-radius: max(12px, calc(var(--board-pad) * 0.56));
+  padding: var(--board-pad);
+  box-shadow:
+    0 0 0 4px #090a0c,
+    0 0 0 6px #323741,
+    0 28px 70px rgba(0, 0, 0, 0.72),
+    inset 0 2px 1px rgba(255, 255, 255, 0.14),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.75);
+}
+
+body.preset-airport .board::before,
+body.preset-airport .board::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  width: max(7px, calc(var(--hinge-pin-size) * 1.4));
+  height: max(7px, calc(var(--hinge-pin-size) * 1.4));
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d1d5db 0%, #6b7280 55%, #1f2937 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+body.preset-airport .board::before {
+  left: 12px;
+}
+
+body.preset-airport .board::after {
+  right: 12px;
+}
+
+body.preset-airport .board-header {
+  border-bottom: 1px solid rgba(255, 190, 46, 0.25);
+  padding-bottom: calc(var(--row-gap) * 0.7);
+}
+
+body.preset-airport .column-headers {
+  color: rgba(255, 209, 102, 0.78);
+}
+
+/* Subtle glossy finish on Solari airport tiles */
+body.preset-airport .tile .half-top {
+  background-image: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 36%,
+    rgba(255, 255, 255, 0.0) 50%,
+    rgba(0, 0, 0, 0.28) 100%
+  );
+}
+
+body.preset-airport .tile .half .glyph {
+  text-shadow: 0 0 8px rgba(255, 190, 46, 0.16);
+}
+
+/* === Preset 4: Calendar & Clock === */
+body.preset-calendar .board {
+  background: linear-gradient(180deg, #161920 0%, #0f1116 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: max(14px, calc(var(--board-pad) * 0.68));
+  padding: var(--board-pad);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+body.preset-calendar .tile {
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+}

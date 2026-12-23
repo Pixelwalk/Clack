@@ -1,0 +1,45 @@
+app-id: com.clack.app
+runtime: org.gnome.Platform
+runtime-version: '47'
+sdk: org.gnome.Sdk
+command: clack
+
+finish-args:
+  # Wayland and X11 fallback display access
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # GPU acceleration for WebKitGTK split-flap rendering
+  - --device=dri
+  # User config (~/.config/clack) and export directories
+  - --filesystem=xdg-pictures:create
+  - --filesystem=xdg-videos:create
+  - --filesystem=xdg-download:create
+
+modules:
+  - name: clack
+    buildsystem: simple
+    build-commands:
+      - install -d /app/share/clack/clack/renderer
+      - install -m 0644 clack/*.py /app/share/clack/clack/
+      - install -m 0644 clack/renderer/* /app/share/clack/clack/renderer/
+      - install -d /app/bin
+      - |
+        cat >/app/bin/clack <<'EOF'
+        #!/usr/bin/env bash
+        set -euo pipefail
+        PYTHONPATH="/app/share/clack${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m clack.app "$@"
+        EOF
+      - chmod 0755 /app/bin/clack
+      - install -Dm 0644 packaging/com.clack.app.desktop /app/share/applications/com.clack.app.desktop
+      - install -Dm 0644 packaging/icons/com.clack.app.png /app/share/icons/hicolor/512x512/apps/com.clack.app.png
+      - |
+        for size in 48 64 128 256 512; do
+          src="packaging/icons/hicolor/${size}x${size}/apps/com.clack.app.png"
+          if [ -f "$src" ]; then
+            install -Dm 0644 "$src" "/app/share/icons/hicolor/${size}x${size}/apps/com.clack.app.png"
+          fi
+        done
+    sources:
+      - type: dir
+        path: ..

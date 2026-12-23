@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clack
+Comment=Solari / Split-Flap Display Generator & Screensaver
+Exec=clack
+Icon=com.clack.app
+Terminal=false
+Categories=Graphics;Utility;GTK;
+StartupWMClass=com.clack.app

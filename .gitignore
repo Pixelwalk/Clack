@@ -1,0 +1,19 @@
+# Python cache / bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+
+# Build & packaging artifacts
+dist/
+build/
+*.egg-info/
+.flatpak-builder/
+*.rpm
+*.flatpak
+
+# OS files
+.DS_Store
