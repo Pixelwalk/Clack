@@ -2,6 +2,11 @@
 
 A Solari / split-flap display generator and live screensaver app for Linux. Built with Python 3, GTK4, Libadwaita, and WebKitGTK 6.0, Clack runs completely offline with zero external network or CDN dependencies.
 
+<img width="2116" height="1209" alt="image" src="https://github.com/user-attachments/assets/772d42ab-0860-43eb-8caa-14c4ebb0add4" />
+<img width="2116" height="1209" alt="image" src="https://github.com/user-attachments/assets/14dfdf3d-ffde-4e78-ab80-42935cf45916" />
+<img width="2116" height="1209" alt="image" src="https://github.com/user-attachments/assets/ca6496ac-0635-4c27-a9b8-56789d0f4f07" />
+<img width="2116" height="1209" alt="image" src="https://github.com/user-attachments/assets/20146d96-6626-41f6-bb4d-9e06a7a1eb16" />
+
 ## Features
 
 - **Authentic 3D split-flap animation**: Top/bottom hinged tiles with center seams, bevels, subtle inner shadows, and falling-flap `rotateX` animation stepping sequentially through a configurable character drum.
